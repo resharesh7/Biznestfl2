@@ -1,0 +1,1039 @@
+<!doctype html>
+<!--
+Single-file responsive lead-generation website.
+- Replace "logo.png" with your actual logo file name or a hosted URL.
+- All data (users, businesses, leads, reviews) is stored in localStorage (for demo / static hosting).
+- This is a functional front-end simulation (no backend). Use it as a prototype or starting point
+  to connect to a real backend (Firebase, Supabase, etc.) later.
+- Theme: green + gold/yellow. Easy to edit: CSS variables at top of <style>.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BizNest Leads — Find & Manage Local Leads</title>
+
+  <!-- Theme variables -->
+  <style>
+    :root{
+      --bg: #fcfff7;
+      --card: #ffffff;
+      --accent-green: #1e8a3a;      /* main green */
+      --accent-dark: #145a27;
+      --accent-gold: #d4a017;       /* gold/yellow */
+      --muted: #6b6b6b;
+      --glass: rgba(255,255,255,0.7);
+      --rounded: 14px;
+      --maxwidth: 1100px;
+      --shadow: 0 6px 22px rgba(16,24,32,0.08);
+      --glass-border: rgba(0,0,0,0.04);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--bg),#f5fff0);
+      color:#0b0b0b;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding-bottom:60px;
+    }
+
+    .container{max-width:var(--maxwidth);margin:20px auto;padding:18px;}
+
+    /* NAV */
+    header{
+      background: linear-gradient(90deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));
+      position:sticky; top:0; z-index:60;
+      backdrop-filter: blur(6px);
+      border-bottom:1px solid var(--glass-border);
+    }
+    .nav-row{max-width:var(--maxwidth);margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 18px;}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand img{height:44px;width:44px;object-fit:contain;border-radius:8px;background:linear-gradient(135deg,var(--accent-green),var(--accent-gold));padding:6px;box-shadow:var(--shadow);}
+    .brand h1{font-size:18px;margin:0;color:var(--accent-dark);letter-spacing:0.2px;}
+    nav {margin-left:auto;display:flex;align-items:center;gap:8px;}
+    .nav-links{display:flex;gap:6px;align-items:center;}
+    .nav-links a, .btn{
+      text-decoration:none;padding:9px 12px;border-radius:10px;font-weight:600;font-size:14px;
+    }
+    .nav-links a.nav-primary{background:linear-gradient(90deg,var(--accent-green),var(--accent-dark));color:#fff;}
+    .nav-links a.nav-ghost{background:transparent;color:var(--accent-dark);border:1px solid rgba(20,90,39,0.06);}
+
+    /* mobile menu */
+    .mobile-toggle{display:none;border:0;background:transparent;padding:8px;border-radius:10px}
+    .mobile-toggle svg{width:22px;height:22px}
+
+    /* HERO */
+    .hero{
+      display:grid;grid-template-columns:1fr 420px;gap:22px;align-items:center;margin-top:22px;
+    }
+    .card{background:var(--card);border-radius:var(--rounded);padding:18px;box-shadow:var(--shadow);border:1px solid var(--glass-border);}
+    .hero h2{margin:0 0 8px 0;color:var(--accent-dark);font-size:26px;}
+    .hero p{margin:0 0 14px 0;color:var(--muted);line-height:1.45}
+
+    /* search */
+    .search-bar{display:flex;gap:8px}
+    .search-bar input, .search-bar select{padding:12px;border-radius:10px;border:1px solid #e6e6e6;flex:1}
+    .search-bar button{background:var(--accent-gold);border:0;padding:12px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+
+    /* grids */
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+    /* lists */
+    .business-card{display:flex;gap:12px;align-items:flex-start}
+    .business-card img{height:64px;width:64px;border-radius:12px;object-fit:cover;border:2px solid var(--glass-border)}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* forms */
+    form .row{display:flex;gap:10px}
+    input[type=text],input[type=email],input[type=password],textarea,select{
+      padding:10px;border-radius:10px;border:1px solid #e9e9e9;width:100%;
+    }
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+
+    /* footer */
+    footer{max-width:var(--maxwidth);margin:22px auto;padding:18px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+
+    /* small screens */
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr;gap:12px}
+      .grid-3{grid-template-columns:1fr}
+      .grid-2{grid-template-columns:1fr}
+      nav{display:none}
+      .mobile-toggle{display:inline-flex;margin-left:auto}
+    }
+
+    /* small utilities */
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accent-gold),rgba(212,160,23,0.12));font-weight:700;color:var(--accent-dark)}
+    .cta{background:linear-gradient(90deg,var(--accent-green),var(--accent-dark));color:#fff;padding:10px 14px;border-radius:10px;border:0;cursor:pointer}
+    .secondary{background:#fff;border:1px solid #eee;padding:10px;border-radius:10px;cursor:pointer}
+    .tiny{font-size:12px;color:var(--muted)}
+    .list{padding:0;margin:0;list-style:none}
+    .flex{display:flex;align-items:center;gap:8px}
+    .right{margin-left:auto}
+    .status-accepted{color:green;font-weight:700}
+    .status-declined{color:#a00;font-weight:700}
+    .status-pending{color:var(--accent-gold);font-weight:700}
+    .badge{display:inline-block;padding:6px 8px;border-radius:8px;background:rgba(30,138,58,0.08);font-weight:700;color:var(--accent-dark)}
+
+    /* little modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;z-index:200}
+    .modal{background:var(--card);padding:18px;border-radius:12px;width:92%;max-width:720px;box-shadow:var(--shadow)}
+    .hidden{display:none}
+
+    /* table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px dashed #eee;text-align:left}
+    th{font-weight:700;color:var(--muted);font-size:13px}
+    td .small{font-size:13px;color:var(--muted)}
+    .action-btn{padding:8px 10px;border-radius:8px;border:0;font-weight:700;cursor:pointer}
+  </style>
+</head>
+<body>
+
+  <!-- Header / Nav -->
+  <header>
+    <div class="nav-row">
+      <div class="brand">
+        <!-- Replace logo.png with your logo file or hosted URL -->
+        <img src="logo.png" alt="Logo" id="topLogo" />
+        <div>
+          <h1>BizNest Leads</h1>
+          <div class="tiny">Local leads. Real homeowners. Simple pricing.</div>
+        </div>
+      </div>
+
+      <button class="mobile-toggle" id="mobileToggle" aria-label="menu">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="#102030" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <nav>
+        <div class="nav-links">
+          <a href="#" class="nav-ghost" data-nav="home">Home</a>
+          <a href="#" class="nav-ghost" data-nav="search">Search Leads</a>
+          <a href="#" class="nav-ghost" data-nav="businesses">Businesses</a>
+          <a href="#" class="nav-ghost" data-nav="pricing">Pricing</a>
+          <a href="#" class="nav-primary" id="openSignup">Sign Up</a>
+          <a href="#" class="nav-ghost" id="openLogin">Log In</a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- mobile menu panel -->
+    <div id="mobileMenu" class="hidden" style="background:linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.96));padding:12px;border-top:1px solid var(--glass-border)">
+      <div style="display:flex;gap:8px;flex-direction:column">
+        <a href="#" data-nav="home">Home</a>
+        <a href="#" data-nav="search">Search Leads</a>
+        <a href="#" data-nav="businesses">Businesses</a>
+        <a href="#" data-nav="pricing">Pricing</a>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <a href="#" id="openSignupMobile" class="cta" style="flex:1">Sign Up</a>
+          <a href="#" id="openLoginMobile" class="secondary" style="flex:1">Log In</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="mainContent">
+    <!-- HERO & search -->
+    <section class="hero">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div>
+            <h2>Find local customers or sell your services — all in one place</h2>
+            <p>Customers request services — businesses receive verified leads. Admin controls routing & monitors everything. Built to scale with subscriptions and per-lead billing.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <div class="pill">Subscription: $49.99 / month</div>
+              <div class="badge">$10 per lead (up to 30/mo)</div>
+              <div class="tiny">No contracts. Cancel anytime. (Demo: simulated)</div>
+            </div>
+          </div>
+
+          <div>
+            <div style="background:linear-gradient(180deg, rgba(255,255,255,0.9), #fff); padding:12px; border-radius:12px; text-align:center; border:1px solid var(--glass-border)">
+              <div style="font-weight:800;font-size:18px;color:var(--accent-dark)">Start Now</div>
+              <div class="tiny" style="margin-bottom:10px">Register as Customer, Business, or Admin</div>
+              <button class="cta" id="ctaSignup">Sign Up</button>
+            </div>
+          </div>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px dashed #eee">
+
+        <div>
+          <div class="search-bar">
+            <input type="text" placeholder="Service needed (e.g. pressure washing, lawn care)" id="searchService" />
+            <input type="text" placeholder="City or ZIP (e.g. Miami, 33101)" id="searchLocation" />
+            <button id="btnSearch">Search</button>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+            <div class="tiny">Popular: <a href="#" class="tiny" onclick="quickSet('pressure washing')">pressure washing</a>, <a href="#" class="tiny" onclick="quickSet('lawn care')">lawn care</a>, <a href="#" class="tiny" onclick="quickSet('house cleaning')">house cleaning</a></div>
+            <div class="right"><span class="tiny">Looking for businesses? </span><a href="#" data-nav="businesses" class="tiny">Browse Directory →</a></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- right column: quick stats / featured businesses -->
+      <div>
+        <div class="card" id="featuredCard">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="tiny">Active Businesses</div>
+              <div style="font-size:22px;font-weight:800;color:var(--accent-dark)" id="statBusinesses">—</div>
+            </div>
+            <div>
+              <div class="tiny">Leads Today</div>
+              <div style="font-size:22px;font-weight:800;color:var(--accent-gold)" id="statLeads">—</div>
+            </div>
+          </div>
+
+          <hr style="margin:12px 0;border:none;border-top:1px dashed #eee">
+
+          <div>
+            <div style="font-weight:800">Featured Business</div>
+            <div style="display:flex;gap:10px;margin-top:10px">
+              <img src="https://source.unsplash.com/collection/8964305/120x90" alt="biz" style="height:68px;width:90px;border-radius:8px;object-fit:cover;border:1px solid #eee" />
+              <div>
+                <div style="font-weight:800">GreenWave Pressure Pros</div>
+                <div class="tiny">5.0 · 128 reviews · Pressure washing</div>
+                <div style="margin-top:8px">
+                  <button class="secondary" id="viewFeatured">View Profile</button>
+                  <button class="cta" onclick="simulateMessage()">Request Service</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:800">Tips to Stand Out</div>
+            <div class="tiny">Pro features</div>
+          </div>
+          <ul style="margin-top:10px">
+            <li class="tiny">Add photos & portfolio to your business profile</li>
+            <li class="tiny">Enable automatic lead-accept to respond faster</li>
+            <li class="tiny">Use promoted placement for 7-day boosts</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH RESULTS / BUSINESSES / DASHBOARD ARE RENDERED HERE -->
+    <section id="appArea" style="margin-top:18px;"></section>
+
+    <!-- FOOTER -->
+    <footer>
+      <div>&copy; <span id="currentYear"></span> BizNest Leads • Built for local businesses</div>
+      <div class="tiny">Demo prototype — connect to a backend to collect payments & real leads</div>
+    </footer>
+  </main>
+
+  <!-- LOGIN / SIGNUP MODALS -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal card" id="modalCard">
+      <!-- dynamic content -->
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" style="position:fixed;right:18px;bottom:18px;background:var(--accent-dark);color:#fff;padding:12px 16px;border-radius:10px;display:none;z-index:400"></div>
+
+  <script>
+    /******************************************************************
+     * Demo single-file app: localStorage-driven lead platform prototype
+     * - Data models stored in localStorage
+     * - Roles: customer, business, admin
+     * - Customers: submit job requests (leads) that contain address, service
+     * - Businesses: manage profile, accept/decline leads, view assigned leads
+     * - Admin: view all leads, reassign, monitor counts
+     *
+     * Replace or connect functions marked with TODO to integrate a real backend.
+     ******************************************************************/
+
+    // --- Utilities & small UI helpers
+    const $ = (s, el=document)=> el.querySelector(s);
+    const $$ = (s, el=document)=> Array.from(el.querySelectorAll(s));
+    const toast = (msg, time=2200)=>{
+      const t = document.getElementById('toast');
+      t.innerText = msg; t.style.display='block';
+      setTimeout(()=> t.style.display='none', time);
+    };
+    const nowYear = () => new Date().getFullYear();
+    document.getElementById('currentYear').innerText = nowYear();
+
+    // mobile menu
+    const mobileToggle = document.getElementById('mobileToggle');
+    mobileToggle.addEventListener('click', ()=> {
+      const mm = document.getElementById('mobileMenu');
+      mm.classList.toggle('hidden');
+    });
+
+    // initial sample data seed (only if no data present)
+    const sampleSeed = ()=>{
+      if(localStorage.getItem('bn_seeded')) return;
+      // sample users
+      const users = [
+        {id: 'u_cust_1', name:'Alice Homeowner', email:'alice@example.com', role:'customer', password:'pass', address:'123 Palm St, Miami, FL', joined:Date.now()},
+        {id: 'u_biz_1', name:'GreenWave Pros', email:'greenwave@biz.com', role:'business', password:'pw', business:true, profile:{title:'GreenWave Pressure Pros', services:['pressure washing'], city:'Miami', zipcode:'33101', about:'Top-rated pressure washing for homes', images:[], rating:5, reviews:[]}, subscribed:true, subscriptionExpires:Date.now()+1000*60*60*24*30, joined:Date.now()},
+        {id: 'u_admin_1', name:'Admin', email:'admin@biznest.com', role:'admin', password:'admin'}
+      ];
+      // sample leads
+      const leads = [
+        {id:'l1', customerId:'u_cust_1', service:'pressure washing', description:'Driveway + porch', address:'123 Palm St, Miami, FL', city:'Miami', zipcode:'33101', date:Date.now()-1000*60*60, status:'pending', assignedTo:null}
+      ];
+      localStorage.setItem('bn_users', JSON.stringify(users));
+      localStorage.setItem('bn_leads', JSON.stringify(leads));
+      localStorage.setItem('bn_seeded', '1');
+    };
+
+    sampleSeed();
+
+    // state
+    let state = {
+      currentView: 'home',
+      currentUser: null,
+      users: JSON.parse(localStorage.getItem('bn_users')||'[]'),
+      leads: JSON.parse(localStorage.getItem('bn_leads')||'[]')
+    };
+
+    // utils for data
+    const saveState = ()=>{
+      localStorage.setItem('bn_users', JSON.stringify(state.users));
+      localStorage.setItem('bn_leads', JSON.stringify(state.leads));
+      renderApp();
+    };
+
+    const uid = (prefix='id')=> prefix + '_' + Math.random().toString(36).slice(2,9);
+
+    // find helpers
+    const findUserByEmail = (email)=> state.users.find(u=>u.email.toLowerCase()===email.toLowerCase());
+    const getBusinesses = ()=> state.users.filter(u=>u.role==='business');
+    const getLeads = ()=> state.leads.slice().sort((a,b)=>b.date - a.date);
+
+    // UI render functions
+    function renderApp(){
+      // update stats
+      $('#statBusinesses').innerText = getBusinesses().length;
+      $('#statLeads').innerText = state.leads.filter(l=> new Date(l.date) > Date.now()-1000*60*60*24).length;
+
+      // main area
+      const area = $('#appArea'); area.innerHTML = '';
+      if(state.currentView === 'home'){
+        area.innerHTML = `
+          <div class="grid-2" style="gap:14px">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <div style="font-weight:800">Latest Leads</div>
+                  <div class="tiny">Recent customer requests</div>
+                </div>
+                <div class="tiny">Total: ${state.leads.length}</div>
+              </div>
+              <div style="margin-top:12px">
+                ${renderLeadsTable(state.leads.slice(0,8))}
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-weight:800">Business Directory</div>
+              <div class="tiny">Local businesses in your area</div>
+              <div style="margin-top:12px">
+                ${renderBusinessList(getBusinesses().slice(0,8))}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if(state.currentView === 'search'){
+        area.innerHTML = `
+          <div class="card">
+            <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+              <div>
+                <div style="font-weight:800">Search Results</div>
+                <div class="tiny">Find businesses or leads by service & location</div>
+              </div>
+              <div>
+                <button class="secondary" onclick="state.currentView='home';renderApp();">Back</button>
+                <button class="cta" onclick="openSignup()">List Your Business</button>
+              </div>
+            </div>
+            <div id="searchResults" style="margin-top:12px"></div>
+          </div>
+        `;
+      } else if(state.currentView === 'businesses'){
+        area.innerHTML = `
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-direction:column">
+            <div style="width:100%" class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <div style="font-weight:800">All Businesses</div>
+                  <div class="tiny">Browse or claim a business</div>
+                </div>
+                <div>
+                  <button class="cta" onclick="openSignup('business')">Create Business Account</button>
+                </div>
+              </div>
+              <div style="margin-top:12px">
+                ${renderBusinessList(getBusinesses())}
+              </div>
+            </div>
+
+            <div style="width:100%" class="card">
+              <div style="font-weight:800">How to get more leads</div>
+              <ul style="margin-top:12px">
+                <li class="tiny">Complete your profile & add 5+ photos</li>
+                <li class="tiny">Enable auto-accept for $10 credits per lead</li>
+                <li class="tiny">Promote top service for 7 days to appear first</li>
+              </ul>
+            </div>
+          </div>
+        `;
+      } else if(state.currentView === 'pricing'){
+        area.innerHTML = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-weight:800;font-size:20px">Pricing</div>
+                <div class="tiny">Simple, predictable pricing for businesses</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-weight:900;font-size:20px">$49.99 / month</div>
+                <div class="tiny">$10 per lead (up to 30 leads / month). Manage billing in settings.</div>
+              </div>
+            </div>
+
+            <hr style="margin:12px 0;border:none;border-top:1px dashed #eee">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+              <div class="card">
+                <div style="font-weight:800">Starter</div>
+                <div class="tiny">Basic listing & receive leads</div>
+                <div style="margin-top:10px;font-weight:900;font-size:18px">$0 setup</div>
+                <div class="tiny">Ideal for trying the platform</div>
+                <div style="margin-top:10px"><button class="cta" onclick="openSignup('business')">Sign Up</button></div>
+              </div>
+              <div class="card">
+                <div style="font-weight:800">Pro</div>
+                <div class="tiny">Subscription + per-lead billing</div>
+                <div style="margin-top:10px;font-weight:900;font-size:18px">$49.99 / month</div>
+                <div class="tiny">Best for growing businesses</div>
+                <div style="margin-top:10px"><button class="cta" onclick="openSignup('business')">Subscribe</button></div>
+              </div>
+              <div class="card">
+                <div style="font-weight:800">Enterprise</div>
+                <div class="tiny">Dedicated routing & premium placement</div>
+                <div style="margin-top:10px;font-weight:900;font-size:18px">Custom pricing</div>
+                <div class="tiny">Contact sales for volume discounts</div>
+                <div style="margin-top:10px"><button class="secondary" onclick="toast('Contact sales at sales@biznest.local')">Contact Sales</button></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if(state.currentView === 'dashboard'){
+        const u = state.currentUser;
+        if(!u){ area.innerHTML = `<div class="card"><div style="font-weight:800">Not logged in</div><div class="tiny">Please log in to see your dashboard</div></div>`; return; }
+        if(u.role === 'customer'){
+          area.innerHTML = `
+            <div class="grid-2">
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div>
+                    <div style="font-weight:800">Customer Dashboard</div>
+                    <div class="tiny">Welcome back, ${u.name}</div>
+                  </div>
+                  <div class="tiny">Leads submitted: ${state.leads.filter(l=>l.customerId===u.id).length}</div>
+                </div>
+
+                <hr style="margin:12px 0">
+                <div>
+                  <div style="font-weight:700">Request a Service</div>
+                  <div class="tiny">Submit a request — businesses will receive it.</div>
+                  <form id="leadForm" style="margin-top:8px">
+                    <label>Service</label>
+                    <input required id="leadService" placeholder="e.g. pressure washing" />
+                    <label>Description</label>
+                    <textarea id="leadDesc" placeholder="Tell businesses what you need" rows="3"></textarea>
+                    <label>Address</label>
+                    <input required id="leadAddress" placeholder="123 Main St, City, State ZIP" value="${u.address || ''}" />
+                    <div style="display:flex;gap:8px;margin-top:8px">
+                      <button class="cta" type="submit">Submit Request</button>
+                      <button type="button" class="secondary" onclick="renderApp()">Cancel</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="card">
+                <div style="font-weight:800">Your Requests</div>
+                <div class="tiny">Track status & message businesses</div>
+                ${renderLeadsTable(state.leads.filter(l=>l.customerId===u.id))}
+              </div>
+            </div>
+          `;
+
+          // attach lead form handler
+          setTimeout(()=>{
+            const lf = document.getElementById('leadForm');
+            lf.addEventListener('submit', (e)=>{
+              e.preventDefault();
+              const service = $('#leadService').value.trim();
+              const desc = $('#leadDesc').value.trim();
+              const address = $('#leadAddress').value.trim();
+              if(!service || !address) return toast('Please complete required fields');
+              const newLead = {id: uid('lead'), customerId: u.id, service, description:desc, address, city:'', zipcode:'', date:Date.now(), status:'pending', assignedTo:null};
+              state.leads.unshift(newLead);
+              saveState();
+              toast('Request submitted — businesses will be notified (simulated)');
+              renderApp();
+            });
+          },50);
+
+        } else if(u.role === 'business'){
+          // business dashboard: leads assigned to this business & profile editor
+          const myLeads = state.leads.filter(l=>l.assignedTo === u.id || (l.assignedTo===null && (u.profile?.services || []).some(s=>l.service.toLowerCase().includes(s.toLowerCase()))));
+          area.innerHTML = `
+            <div class="grid-2">
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div>
+                    <div style="font-weight:800">${u.profile?.title || u.name} — Business Dashboard</div>
+                    <div class="tiny">Subscription: ${u.subscribed ? 'Active' : 'Inactive'}</div>
+                  </div>
+                  <div>
+                    <button class="secondary" onclick="simulatePromote('${u.id}')">Promote</button>
+                    <button class="cta" onclick="openEditProfile('${u.id}')">Edit Profile</button>
+                  </div>
+                </div>
+
+                <hr style="margin:12px 0">
+                <div style="font-weight:700">Assigned Leads</div>
+                <div class="tiny">Accept, decline, or mark completed</div>
+                <div style="margin-top:10px">${renderLeadsTable(myLeads)}</div>
+              </div>
+
+              <div class="card">
+                <div style="font-weight:800">Business Profile</div>
+                <div class="tiny">Public preview & reviews</div>
+                <div style="margin-top:12px">
+                  <div style="display:flex;gap:12px;align-items:center">
+                    <img src="${u.profile?.images?.[0] || 'https://source.unsplash.com/collection/8964305/120x90'}" style="height:78px;width:110px;border-radius:8px;object-fit:cover" />
+                    <div>
+                      <div style="font-weight:800">${u.profile?.title || 'Your business title'}</div>
+                      <div class="tiny">${(u.profile?.services||[]).join(', ')}</div>
+                      <div style="margin-top:8px"><button class="cta" onclick="toggleAutoAccept('${u.id}')">${u.autoAccept? 'Disable Auto-Accept':'Enable Auto-Accept'}</button></div>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:12px">
+                    <div style="font-weight:700">Reviews</div>
+                    <div class="tiny">Customers can leave reviews on your public profile</div>
+                    <div style="margin-top:8px">${renderReviews(u.profile?.reviews || [])}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if(u.role === 'admin'){
+          // admin dashboard with full oversight
+          area.innerHTML = `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <div style="font-weight:800">Admin Console</div>
+                  <div class="tiny">Monitor leads, reassign, and manage users</div>
+                </div>
+                <div>
+                  <div class="tiny">Users: ${state.users.length}</div>
+                </div>
+              </div>
+
+              <hr style="margin:12px 0">
+              <div style="display:flex;gap:12px">
+                <div style="flex:1">
+                  <div style="font-weight:700">All Leads</div>
+                  <div style="margin-top:8px">${renderLeadsTable(state.leads)}</div>
+                </div>
+
+                <div style="width:360px">
+                  <div style="font-weight:700">Manage Users</div>
+                  <div style="margin-top:8px">
+                    ${renderUserList(state.users)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // helpers to render lists
+    function renderBusinessList(bizList){
+      if(!bizList || bizList.length === 0) return `<div class="tiny">No businesses yet.</div>`;
+      return `<div style="display:flex;flex-direction:column;gap:10px">${bizList.map(b=>{
+        return `<div class="business-card card" style="align-items:center">
+          <img src="${b.profile?.images?.[0] || 'https://source.unsplash.com/collection/8964305/120x90'}" alt="${b.profile?.title || b.name}" />
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="font-weight:800">${b.profile?.title || b.name}</div>
+              <div class="tiny">· ${b.profile?.rating||'—'} ★</div>
+            </div>
+            <div class="tiny">${(b.profile?.services||[]).join(', ')} • ${b.profile?.city || ''}</div>
+            <div style="margin-top:8px">
+              <button class="secondary" onclick="viewBusiness('${b.id}')">View</button>
+              <button class="cta" onclick="claimBusiness('${b.id}')">Claim</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    function renderLeadsTable(list){
+      if(!list || list.length===0) return `<div class="tiny">No leads to show.</div>`;
+      return `<table><thead><tr><th>Service</th><th>Address</th><th>When</th><th>Status</th><th></th></tr></thead><tbody>${list.map(l=>{
+        const date = new Date(l.date);
+        const when = date.toLocaleString();
+        const status = l.status || 'pending';
+        return `<tr>
+          <td><div style="font-weight:700">${escapeHtml(l.service)}</div><div class="tiny">${escapeHtml(l.description||'')}</div></td>
+          <td><div>${escapeHtml(l.address||'')}</div><div class="tiny">${l.city||''} ${l.zipcode||''}</div></td>
+          <td><div class="tiny">${when}</div></td>
+          <td><div class="${status==='accepted'?'status-accepted':status==='declined'?'status-declined':'status-pending'}">${status}</div></td>
+          <td style="text-align:right">
+            ${renderLeadActions(l)}
+          </td>
+        </tr>`;
+      }).join('')}</tbody></table>`;
+    }
+
+    function renderLeadActions(lead){
+      const u = state.currentUser;
+      if(!u) return `<button class="secondary" onclick="openLogin()">Log in</button>`;
+      if(u.role === 'customer' && lead.customerId === u.id){
+        return `<button class="secondary" onclick="viewLead('${lead.id}')">View</button>`;
+      } else if(u.role === 'business'){
+        // if assigned to this business or unassigned matched service
+        const isAssigned = lead.assignedTo === u.id;
+        if(isAssigned){
+          return `<button class="cta" onclick="acceptLead('${lead.id}')">Mark Accepted</button>
+                  <button class="secondary" onclick="completeLead('${lead.id}')">Complete</button>`;
+        } else if(lead.assignedTo === null){
+          return `<button class="cta" onclick="claimLead('${lead.id}')">Claim</button>`;
+        } else {
+          return `<div class="tiny">Assigned to another</div>`;
+        }
+      } else if(u.role === 'admin'){
+        return `<button class="secondary" onclick="reassignLeadModal('${lead.id}')">Reassign</button>`;
+      } else {
+        return `<button class="secondary" onclick="openLogin()">Log in</button>`;
+      }
+    }
+
+    function renderReviews(reviews){
+      if(!reviews || reviews.length===0) return `<div class="tiny">No reviews yet</div>`;
+      return reviews.map(r=>`<div style="border-bottom:1px dashed #eee;padding:8px 0"><div style="font-weight:700">${escapeHtml(r.userName||'Customer')}</div><div class="tiny">${escapeHtml(r.text)}</div></div>`).join('');
+    }
+
+    function renderUserList(users){
+      return `<div style="display:flex;flex-direction:column;gap:8px">${users.map(u=>{
+        return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px dashed #eee">
+          <div style="width:40px;height:40px;border-radius:8px;background:linear-gradient(90deg,var(--accent-green),var(--accent-gold));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">${(u.name||'?').slice(0,1)}</div>
+          <div style="flex:1">
+            <div style="font-weight:800">${escapeHtml(u.name)} <span class="tiny">(${u.role})</span></div>
+            <div class="tiny">${u.email}</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="secondary" onclick="editUser('${u.id}')">Edit</button>
+            <button class="cta" onclick="deleteUser('${u.id}')">Remove</button>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    // small helpers
+    function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g, (m)=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m])); }
+
+    // --- Actions (login/signup)
+    function openLogin(preRole=null){
+      openModal(`<div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-weight:800">Log In</div><div class="tiny">Sign in to your account</div></div>
+          <div><button class="secondary" onclick="closeModal()">Close</button></div>
+        </div>
+        <form id="loginForm" style="margin-top:12px">
+          <label>Email</label>
+          <input id="loginEmail" type="email" required />
+          <label>Password</label>
+          <input id="loginPassword" type="password" required />
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="cta" type="submit">Log In</button>
+            <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+          </div>
+          <div style="margin-top:8px" class="tiny">Or <a href="#" onclick="openSignup();return false;">Sign Up</a></div>
+        </form>
+      `);
+      setTimeout(()=>{
+        const form = document.getElementById('loginForm');
+        form.addEventListener('submit', e=>{
+          e.preventDefault();
+          const email = $('#loginEmail').value.trim();
+          const pwd = $('#loginPassword').value;
+          const u = findUserByEmail(email);
+          if(!u || u.password !== pwd){ toast('Invalid credentials'); return; }
+          state.currentUser = u;
+          toast('Welcome back, ' + u.name);
+          closeModal();
+          state.currentView = 'dashboard';
+          renderApp();
+        });
+      },40);
+    }
+
+    function openSignup(prefRole=null){
+      // prefRole: "customer"|"business"|"admin" or null
+      const roleOptions = ['customer','business','admin'];
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-weight:800">Sign Up</div><div class="tiny">Create a Customer, Business or Admin account</div></div>
+          <div><button class="secondary" onclick="closeModal()">Close</button></div>
+        </div>
+
+        <form id="signupForm" style="margin-top:12px">
+          <label>Full Name</label><input id="suName" required />
+          <label>Email</label><input id="suEmail" type="email" required />
+          <label>Password</label><input id="suPass" type="password" required />
+          <label>Account Type</label>
+          <select id="suRole">
+            <option value="customer">Customer (find services)</option>
+            <option value="business">Business (receive leads)</option>
+            <option value="admin">Admin (manage platform)</option>
+          </select>
+
+          <div id="businessExtra" style="display:none;margin-top:12px">
+            <label>Business Title</label><input id="bizTitle" placeholder="e.g. GreenWave Pros" />
+            <label>Services (comma separated)</label><input id="bizServices" placeholder="pressure washing, gutter cleaning" />
+            <label>City / ZIP</label><input id="bizCity" placeholder="Miami, 33101" />
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="cta" type="submit">Create Account</button>
+            <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+          </div>
+        </form>
+      `);
+      setTimeout(()=>{
+        const roleSel = $('#suRole');
+        if(prefRole) roleSel.value = prefRole;
+        toggleBizExtra(roleSel.value);
+        roleSel.addEventListener('change', ()=> toggleBizExtra(roleSel.value));
+        const form = document.getElementById('signupForm');
+        form.addEventListener('submit', e=>{
+          e.preventDefault();
+          const name = $('#suName').value.trim();
+          const email = $('#suEmail').value.trim();
+          const password = $('#suPass').value;
+          const role = $('#suRole').value;
+          if(findUserByEmail(email)){ return toast('Email already used'); }
+          const newUser = {id: uid('u'), name, email, password, role, joined:Date.now()};
+          if(role === 'business'){
+            newUser.profile = {title: $('#bizTitle').value || name, services: ($('#bizServices').value||'').split(',').map(s=>s.trim()).filter(Boolean), city: $('#bizCity').value || ''};
+            newUser.subscribed = false;
+            newUser.autoAccept = false;
+          }
+          state.users.push(newUser);
+          saveState();
+          state.currentUser = newUser;
+          toast('Account created — welcome ' + name);
+          closeModal();
+          state.currentView = 'dashboard';
+          renderApp();
+        });
+      },40);
+    }
+
+    function toggleBizExtra(v){ document.getElementById('businessExtra').style.display = (v === 'business') ? 'block' : 'none'; }
+
+    function openEditProfile(bizId){
+      const biz = state.users.find(u=>u.id===bizId);
+      if(!biz) return toast('Business not found');
+      openModal(`<div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:800">Edit Business Profile</div><div class="tiny">Make your listing shine</div></div>
+        <div><button class="secondary" onclick="closeModal()">Close</button></div>
+      </div>
+      <form id="editBizForm" style="margin-top:12px">
+        <label>Title</label><input id="eTitle" value="${escapeHtml(biz.profile?.title||biz.name)}" />
+        <label>Services (comma separated)</label><input id="eServices" value="${(biz.profile?.services||[]).join(', ')}" />
+        <label>About</label><textarea id="eAbout" rows="3">${escapeHtml(biz.profile?.about||'')}</textarea>
+        <label>Image URL (one)</label><input id="eImage" value="${escapeHtml(biz.profile?.images?.[0]||'')}" />
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="cta" type="submit">Save</button>
+          <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+        </div>
+      </form>`);
+      setTimeout(()=>{
+        const form = document.getElementById('editBizForm');
+        form.addEventListener('submit', e=>{
+          e.preventDefault();
+          biz.profile.title = $('#eTitle').value.trim();
+          biz.profile.services = ($('#eServices').value||'').split(',').map(s=>s.trim()).filter(Boolean);
+          biz.profile.about = $('#eAbout').value.trim();
+          const img = $('#eImage').value.trim();
+          biz.profile.images = img ? [img] : [];
+          saveState();
+          toast('Profile saved');
+          closeModal();
+        });
+      },40);
+    }
+
+    function openModal(html){
+      const mb = document.getElementById('modalBackdrop');
+      const mc = document.getElementById('modalCard');
+      mc.innerHTML = html;
+      mb.style.display = 'flex';
+    }
+    function closeModal(){ document.getElementById('modalBackdrop').style.display = 'none'; document.getElementById('modalCard').innerHTML=''; }
+
+    // --- Lead & business actions
+    function claimLead(leadId){
+      const u = state.currentUser;
+      if(!u || u.role !== 'business') return openLogin();
+      const lead = state.leads.find(l=>l.id===leadId);
+      if(!lead) return toast('Lead not found');
+      if(lead.assignedTo && lead.assignedTo !== u.id) return toast('Already assigned');
+      lead.assignedTo = u.id;
+      lead.status = 'accepted';
+      saveState();
+      toast('Lead claimed — check your dashboard');
+    }
+
+    function acceptLead(leadId){
+      const u = state.currentUser;
+      if(!u || u.role !== 'business') return openLogin();
+      const lead = state.leads.find(l=>l.id===leadId);
+      if(!lead) return toast('Lead not found');
+      if(lead.assignedTo !== u.id) return toast('Not assigned to you');
+      lead.status = 'accepted';
+      saveState();
+      toast('Lead accepted');
+    }
+
+    function completeLead(leadId){
+      const lead = state.leads.find(l=>l.id===leadId);
+      if(!lead) return;
+      lead.status = 'completed';
+      saveState();
+      toast('Lead completed — good job!');
+    }
+
+    function claimBusiness(bizId){
+      toast('To claim a business, register as the business owner and verify ownership (simulate).');
+    }
+
+    function viewBusiness(bizId){
+      const b = state.users.find(u=>u.id===bizId);
+      if(!b) return toast('Business not found');
+      state.currentView = 'businessProfile';
+      // render profile inline
+      $('#appArea').innerHTML = `<div class="card">
+        <div style="display:flex;gap:12px">
+          <img src="${b.profile?.images?.[0] || 'https://source.unsplash.com/collection/8964305/160x120'}" style="height:120px;width:160px;border-radius:12px;object-fit:cover" />
+          <div style="flex:1">
+            <div style="font-weight:900;font-size:20px">${escapeHtml(b.profile?.title||b.name)}</div>
+            <div class="tiny">${(b.profile?.services||[]).join(', ')} • ${b.profile?.city||''}</div>
+            <div style="margin-top:8px">${escapeHtml(b.profile?.about||'No description yet.')}</div>
+            <div style="margin-top:12px">
+              <button class="cta" onclick="openContactBusiness('${b.id}')">Request Service</button>
+              <button class="secondary" onclick="toggleFavorite('${b.id}')">Save</button>
+            </div>
+          </div>
+        </div>
+        <hr style="margin:12px 0;border:none;border-top:1px dashed #eee">
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:12px">
+          <div>
+            <div style="font-weight:800">Reviews</div>
+            <div style="margin-top:6px">${renderReviews(b.profile?.reviews||[])}</div>
+          </div>
+          <div class="card">
+            <div style="font-weight:800">Quick Actions</div>
+            <div class="tiny">Business stats & contact</div>
+            <div style="margin-top:8px">
+              <div style="display:flex;align-items:center;gap:6px"><div style="font-weight:800">Avg Rating:</div><div class="tiny">${b.profile?.rating||'—'} ★</div></div>
+              <div style="margin-top:8px"><div class="tiny">Subscribe to this business for promotions</div><button class="cta" onclick="toast('Subscribed (demo)')">Subscribe</button></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function openContactBusiness(bizId){
+      const b = state.users.find(u=>u.id===bizId);
+      if(!b) return;
+      if(!state.currentUser || state.currentUser.role !== 'customer') return toast('Log in as a customer to request services');
+      openModal(`<div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:800">Request Service from ${escapeHtml(b.profile?.title||b.name)}</div></div>
+        <div><button class="secondary" onclick="closeModal()">Close</button></div>
+      </div>
+      <form id="reqBizForm" style="margin-top:12px">
+        <label>Service</label><input id="reqService" value="${b.profile?.services?.[0]||''}" />
+        <label>Description</label><textarea id="reqDesc" rows="3"></textarea>
+        <label>Address</label><input id="reqAddress" value="${state.currentUser.address||''}" />
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="cta" type="submit">Send Request</button>
+          <button class="secondary" type="button" onclick="closeModal()">Cancel</button>
+        </div>
+      </form>`);
+      setTimeout(()=>{
+        $('#reqBizForm').addEventListener('submit', e=>{
+          e.preventDefault();
+          const service = $('#reqService').value.trim();
+          const desc = $('#reqDesc').value.trim();
+          const addr = $('#reqAddress').value.trim();
+          const lead = {id: uid('lead'), customerId: state.currentUser.id, service, description: desc, address: addr, date:Date.now(), status:'pending', assignedTo: b.id};
+          state.leads.unshift(lead);
+          saveState();
+          closeModal();
+          toast('Request sent to business');
+        });
+      },40);
+    }
+
+    function openEditProfileForCurrent(){
+      if(!state.currentUser || state.currentUser.role!=='business') return toast('Only businesses can edit profile here');
+      openEditProfile(state.currentUser.id);
+    }
+
+    function viewLead(leadId){
+      const lead = state.leads.find(l=>l.id===leadId);
+      if(!lead) return toast('Lead not found');
+      const customer = state.users.find(u=>u.id===lead.customerId);
+      openModal(`<div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:800">Lead Details</div><div class="tiny">${escapeHtml(lead.service)}</div></div>
+        <div><button class="secondary" onclick="closeModal()">Close</button></div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="font-weight:700">Customer</div>
+        <div class="tiny">${escapeHtml(customer?.name||'—')} • ${escapeHtml(customer?.email||'')}</div>
+        <div style="margin-top:8px"><div style="font-weight:700">Address</div><div class="tiny">${escapeHtml(lead.address)}</div></div>
+        <div style="margin-top:8px"><div style="font-weight:700">Description</div><div class="tiny">${escapeHtml(lead.description||'')}</div></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          ${state.currentUser && state.currentUser.role==='business' ? `<button class="cta" onclick="claimLead('${lead.id}');closeModal()">Claim</button>` : ''}
+          ${state.currentUser && state.currentUser.role==='admin' ? `<button class="secondary" onclick="reassignLeadModal('${lead.id}');closeModal()">Reassign</button>` : ''}
+          <button class="secondary" onclick="closeModal()">Close</button>
+        </div>
+      </div>`);
+    }
+
+    // Admin reassign modal
+    function reassignLeadModal(leadId){
+      const lead = state.leads.find(l=>l.id===leadId);
+      if(!lead) return toast('Lead not found');
+      const bizOptions = getBusinesses().map(b=>`<option value="${b.id}">${escapeHtml(b.profile?.title||b.name)}</option>`).join('');
+      openModal(`<div style="font-weight:800">Reassign Lead</div>
+        <div class="tiny">Select a business to assign this lead</div>
+        <div style="margin-top:8px">
+          <select id="reassignSelect">${'<option value="">(unassign)</option>' + bizOptions}</select>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="cta" onclick="confirmReassign('${leadId}')">Reassign</button>
+            <button class="secondary" onclick="closeModal()">Cancel</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmReassign(leadId){
+      const sel = $('#reassignSelect').value;
+      const lead = state.leads.find(l=>l.id===leadId);
+      if(!lead) return toast('Lead not found');
+      lead.assignedTo = sel || null;
+      lead.status = sel ? 'accepted' : 'pending';
+      saveState();
+      closeModal();
+      toast('Lead reassigned');
+    }
+
+    // user management
+    function editUser(userId){
+      const u = state.users.find(x=>x.id===userId);
+      if(!u) return toast('User not found');
+      openModal(`<div style="font-weight:800">Edit User</div>
+        <div class="tiny">Update name, role, or email</div>
+        <form id="editUserForm" style="margin-top:12px">
+          <label>Name</label><input id="euName" value="${escapeHtml(u.name)}" />
+          <label>Email</label><input id="euEmail" value="${escapeHtml(u.email)}" />
+          <label>Role</label>
+          <select id="euRole"><option value="customer">customer</option><option value="business">business</option><option value="admin">admin</option></select>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="cta" type="submit">Save</button>
+            <button class="secondary" type="button" onclick="closeModal()">Cancel</button>
+          </div>
+        </form>`);
+      setTimeout(()=>{
+        $('#euRole').value = u.role;
+        $('#editUserForm').addEventListener('submit', e=>{
+          e.preventDefault();
+          u.name = $('#euName').value.trim();
+          u.email = $('#euEmail').value.trim();
+          u.role = $('#euRole').value;
+          saveState();
+          closeModal();
+          toast('User updated');
+        });
+      },40);
+    }
+    function deleteUser(userId){
+      if(!confirm('Delete user? This cannot be undone in demo.')) return;
+      state.users = state.users.filter(u=>u.id!==userId);
+      saveState();
+      toast('User removed');
+    }
+
+    // small extras
+    function simulatePromote(bizId){ toast('Promote requested — promotional feature simulated.'); }
+    function toggleAutoAccept(bizId){
+      const b = state.users.
